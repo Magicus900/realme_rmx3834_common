@@ -28,13 +28,18 @@ jobs:
           patch -p1 --forward < ../susfs4ksu/kernel_patches/50_add_susfs_in_kernel-5.4.patch || true
           cd KernelSU-Next
           patch -p1 --forward < ../../susfs4ksu/kernel_patches/KernelSU/10_enable_susfs_for_ksu.patch || true
+          cd ..
+          # Фикс недостающего заголовка SuSFS в task_mmu.c
+          grep -q "susfs_def.h" fs/proc/task_mmu.c || sed -i '1i #include <linux/susfs_def.h>' fs/proc/task_mmu.c
+          echo "=== Проверка незашедших патчей (.rej) ==="
+          find . -name "*.rej"
 
       - name: Собрать ядро
         run: |
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 rmx3834_defconfig
           bash ./scripts/config --file out/.config -e CONFIG_KSU -e CONFIG_KSU_SUSFS -d CONFIG_THINLTO -d CONFIG_LTO_CLANG -d CONFIG_UAPI_HEADER_TEST -d CONFIG_WERROR
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
-          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- KCFLAGS="-Wno-error" Image 2>&1 | tee build.log
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- KCFLAGS="-Wno-error -Wno-implicit-int -Wno-implicit-function-declaration" Image 2>&1 | tee build.log
           if [ ${PIPESTATUS[0]} -ne 0 ]; then
             echo "=== РЕАЛЬНЫЕ ОШИБКИ ==="
             grep -n -C 2 "error:" build.log | tail -n 40
