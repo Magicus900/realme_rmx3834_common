@@ -31,13 +31,12 @@ jobs:
 
       - name: Собрать ядро
         run: |
-         make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- KCFLAGS="-Wno-error" Image 2>&1 | tee build.log
+        make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- KCFLAGS="-Wno-error" Image 2>&1 | tee build.log
        if [ ${PIPESTATUS[0]} -ne 0 ]; then
          echo "=== РЕАЛЬНЫЕ ОШИБКИ ==="
          grep -n -C 2 "error:" build.log | tail -n 40
          exit 1
        fi
-
       - name: Сохранить готовый файл Image
         uses: actions/upload-artifact@v4
         with:
