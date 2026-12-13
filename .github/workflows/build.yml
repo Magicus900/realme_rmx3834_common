@@ -19,6 +19,7 @@ jobs:
         run: |
           rm -rf KernelSU-Next
           curl -LSs "https://raw.githubusercontent.com/sidex15/KernelSU-Next/legacy-susfs-v2/kernel/setup.sh" | bash -s legacy-susfs-v2
+          grep -rl "linux/pgtable.h" KernelSU-Next/ | xargs -r sed -i 's|<linux/pgtable.h>|<asm/pgtable.h>|g'
 
       - name: Собрать ядро
         run: |
