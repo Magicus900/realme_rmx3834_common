@@ -41,3 +41,4 @@ jobs:
         with:
           name: kernel-image
           path: out/arch/arm64/boot/Image
+          ./scripts/config --file out/.config -e CONFIG_THINLTO -e CONFIG_KSU -e CONFIG_KSU_SUSFS -d CONFIG_UAPI_HEADER_TEST
