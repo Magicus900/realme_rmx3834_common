@@ -10,6 +10,11 @@ jobs:
       - name: Скачать исходники ядра
         uses: actions/checkout@v4
 
+      - name: Установить зависимости для сборки
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev cpio python3 clang lld llvm gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+
       - name: Установить KernelSU Next v3.4.2
         run: |
           rm -rf KernelSU-Next
@@ -24,13 +29,12 @@ jobs:
           cd KernelSU-Next
           patch -p1 --forward < ../../susfs4ksu/kernel_patches/KernelSU/10_enable_susfs_for_ksu.patch || true
 
-      - name: Собрать ядро через Docker
+      - name: Собрать ядро
         run: |
-          ./docker-setup.sh
-          ./docker-run.sh make rmx3834_defconfig
-          ./docker-run.sh ./scripts/config --file out/.config -e CONFIG_THINLTO -e CONFIG_KSU -e CONFIG_KSU_SUSFS
-          ./docker-run.sh make olddefconfig
-          ./docker-run.sh make -j$(nproc) Image
+          make O=out ARCH=arm64 rmx3834_defconfig
+          ./scripts/config --file out/.config -e CONFIG_THINLTO -e CONFIG_KSU -e CONFIG_KSU_SUSFS
+          make O=out ARCH=arm64 olddefconfig
+          make -j$(nproc) O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- Image
 
       - name: Сохранить готовый файл Image
         uses: actions/upload-artifact@v4
