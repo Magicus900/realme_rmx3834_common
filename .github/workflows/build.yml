@@ -31,10 +31,10 @@ jobs:
 
       - name: Собрать ядро
         run: |
-          make O=out ARCH=arm64 CC=clang rmx3834_defconfig
-          ./scripts/config --file out/.config -e CONFIG_THINLTO -e CONFIG_KSU -e CONFIG_KSU_SUSFS -d CONFIG_UAPI_HEADER_TEST -d CONFIG_WERROR
-          make O=out ARCH=arm64 CC=clang olddefconfig
-          make -j$(nproc) O=out ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- KCFLAGS="-Wno-error" Image
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 rmx3834_defconfig
+          bash ./scripts/config --file out/.config -e CONFIG_KSU -e CONFIG_KSU_SUSFS -d CONFIG_THINLTO -d CONFIG_LTO_CLANG -d CONFIG_UAPI_HEADER_TEST -d CONFIG_WERROR
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- KCFLAGS="-Wno-error" Image
 
       - name: Сохранить готовый файл Image
         uses: actions/upload-artifact@v4
