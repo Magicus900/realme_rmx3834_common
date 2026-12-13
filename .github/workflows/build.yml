@@ -1,0 +1,39 @@
+name: Build RMX3834 Kernel (KSUN + SuSFS)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачать исходники ядра
+        uses: actions/checkout@v4
+
+      - name: Установить KernelSU Next v3.4.2
+        run: |
+          rm -rf KernelSU-Next
+          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s v3.4.2
+
+      - name: Скачать и применить патчи SuSFS
+        run: |
+          git clone --depth=1 -b kernel-5.4 https://gitlab.com/simonpunk/susfs4ksu.git ../susfs4ksu
+          cp -r ../susfs4ksu/kernel_patches/fs/* ./fs/
+          cp -r ../susfs4ksu/kernel_patches/include/linux/* ./include/linux/
+          patch -p1 --forward < ../susfs4ksu/kernel_patches/50_add_susfs_in_kernel-5.4.patch || true
+          cd KernelSU-Next
+          patch -p1 --forward < ../../susfs4ksu/kernel_patches/KernelSU/10_enable_susfs_for_ksu.patch || true
+
+      - name: Собрать ядро через Docker
+        run: |
+          ./docker-setup.sh
+          ./docker-run.sh make rmx3834_defconfig
+          ./docker-run.sh ./scripts/config --file out/.config -e CONFIG_THINLTO -e CONFIG_KSU -e CONFIG_KSU_SUSFS
+          ./docker-run.sh make olddefconfig
+          ./docker-run.sh make -j$(nproc) Image
+
+      - name: Сохранить готовый файл Image
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-image
+          path: out/arch/arm64/boot/Image
