@@ -1,4 +1,4 @@
-name: Build RMX3834 Kernel (KSUN Legacy + SuSFS)
+name: Build RMX3834 Kernel (KSUN Legacy-SuSFS-v2)
 
 on:
   workflow_dispatch:
@@ -15,23 +15,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison flex libssl-dev libelf-dev cpio python3 clang lld llvm gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
 
-      - name: Установить KernelSU Next (ветка legacy для 5.4)
+      - name: Установить KernelSU Next (legacy-susfs-v2 для 5.4)
         run: |
           rm -rf KernelSU-Next
-          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/legacy/kernel/setup.sh" | bash -s legacy
-
-      - name: Скачать и применить патчи SuSFS
-        run: |
-          git clone --depth=1 -b kernel-5.4 https://gitlab.com/simonpunk/susfs4ksu.git ../susfs4ksu
-          cp -r ../susfs4ksu/kernel_patches/fs/* ./fs/
-          cp -r ../susfs4ksu/kernel_patches/include/linux/* ./include/linux/
-          patch -p1 --forward < ../susfs4ksu/kernel_patches/50_add_susfs_in_kernel-5.4.patch || true
-          cd KernelSU-Next
-          patch -p1 --forward < ../../susfs4ksu/kernel_patches/KernelSU/10_enable_susfs_for_ksu.patch || true
-          cd ..
-          grep -q "susfs_def.h" fs/proc/task_mmu.c || sed -i '1i #include <linux/susfs_def.h>' fs/proc/task_mmu.c
-          echo "=== Проверка незашедших патчей (.rej) ==="
-          find . -name "*.rej"
+          curl -LSs "https://raw.githubusercontent.com/sidex15/KernelSU-Next/legacy-susfs-v2/kernel/setup.sh" | bash -s legacy-susfs-v2
 
       - name: Собрать ядро
         run: |
