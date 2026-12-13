@@ -29,8 +29,9 @@ jobs:
           cd KernelSU-Next
           patch -p1 --forward < ../../susfs4ksu/kernel_patches/KernelSU/10_enable_susfs_for_ksu.patch || true
           cd ..
-          # Фикс недостающего заголовка SuSFS в task_mmu.c
+          # Фиксы под ядро 5.4
           grep -q "susfs_def.h" fs/proc/task_mmu.c || sed -i '1i #include <linux/susfs_def.h>' fs/proc/task_mmu.c
+          grep -rl "linux/pgtable.h" KernelSU-Next/ | xargs -r sed -i 's|<linux/pgtable.h>|<asm/pgtable.h>|g'
           echo "=== Проверка незашедших патчей (.rej) ==="
           find . -name "*.rej"
 
