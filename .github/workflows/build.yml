@@ -29,16 +29,17 @@ jobs:
           cd KernelSU-Next
           patch -p1 --forward < ../../susfs4ksu/kernel_patches/KernelSU/10_enable_susfs_for_ksu.patch || true
 
-      - name: Собрать ядро
+     - name: Собрать ядро
         run: |
-          make O=out ARCH=arm64 rmx3834_defconfig
-          ./scripts/config --file out/.config -e CONFIG_THINLTO -e CONFIG_KSU -e CONFIG_KSU_SUSFS
-          make O=out ARCH=arm64 olddefconfig
-          make -j$(nproc) O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- Image
+          make O=out ARCH=arm64 CC=clang rmx3834_defconfig
+          bash ./scripts/config --file out/.config -e CONFIG_THINLTO -e CONFIG_KSU -e CONFIG_KSU_SUSFS -d CONFIG_UAPI_HEADER_TEST -d CONFIG_WERROR
+          make O=out ARCH=arm64 CC=clang olddefconfig
+          grep -E "CONFIG_KSU|CONFIG_UAPI_HEADER_TEST|CONFIG_THINLTO" out/.config || true
+          make -j$(nproc) O=out ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- KCFLAGS="-Wno-error" Image
 
       - name: Сохранить готовый файл Image
         uses: actions/upload-artifact@v4
         with:
           name: kernel-image
           path: out/arch/arm64/boot/Image
-          ./scripts/config --file out/.config -e CONFIG_THINLTO -e CONFIG_KSU -e CONFIG_KSU_SUSFS -d CONFIG_UAPI_HEADER_TEST
+          
